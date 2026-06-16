@@ -928,12 +928,27 @@ class ClobClient:
         )
         return delete(url, headers=headers)
 
+    def _coerce_balance_params(self, params):
+        """Accept None, dict, or BalanceAllowanceParams. Returns a populated
+        BalanceAllowanceParams.
+
+        Previously the function crashed with AttributeError when called with
+        its documented `params=None` default, or when a dict was passed (a
+        natural mistake since many other SDK methods accept dicts).
+        """
+        if params is None:
+            params = BalanceAllowanceParams()
+        elif isinstance(params, dict):
+            params = BalanceAllowanceParams(**params)
+        return params
+
     def get_balance_allowance(self, params: BalanceAllowanceParams = None):
         """
         Fetches the balance & allowance for a user
         Requires Level 2 authentication
         """
         self.assert_level_2_auth()
+        params = self._coerce_balance_params(params)
         request_args = RequestArgs(method="GET", request_path=GET_BALANCE_ALLOWANCE)
         headers = create_level_2_headers(self.signer, self.creds, request_args)
         if params.signature_type == -1:
@@ -949,6 +964,7 @@ class ClobClient:
         Requires Level 2 authentication
         """
         self.assert_level_2_auth()
+        params = self._coerce_balance_params(params)
         request_args = RequestArgs(method="GET", request_path=UPDATE_BALANCE_ALLOWANCE)
         headers = create_level_2_headers(self.signer, self.creds, request_args)
         if params.signature_type == -1:
